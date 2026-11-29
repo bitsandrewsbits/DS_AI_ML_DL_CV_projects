@@ -121,7 +121,7 @@ class CNN_Model_Preparation:
 
 	def train_model(self):
 		for epoch in range(1, self.epochs + 1):
-			print(f"Epoch #{epoch}:", end = '')
+			print(f"Epoch #{epoch}: ", end = '')
 			train_loss, train_accur_precis_recall = self.train_step()
 			valid_loss, valid_accur_precis_recall = self.evaluate_model()
 
@@ -189,7 +189,7 @@ class CNN_Model_Preparation:
 		epoch_loss = round(epoch_sum_loss.item() / len(self.train_dataloader), 3)
 		epoch_accur_precis_recall = epoch_accur_precis_recall_sums / len(self.train_dataloader)
 		epoch_accuracy = round(epoch_accur_precis_recall[0], 3)
-		print(f"train loss: {epoch_loss}, train accuracy: {epoch_accuracy}", end = '')
+		print(f"train loss: {epoch_loss}, train accuracy: {epoch_accuracy}, ", end = '')
 		return epoch_loss, epoch_accur_precis_recall
 
 	def evaluate_model(self) -> tuple[float, float]:
