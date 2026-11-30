@@ -5,6 +5,7 @@ from torchvision.transforms import v2
 from pathlib import Path
 import matplotlib.pyplot as plt
 import random
+import json
 
 import CNN_model_architecture as cnnma
 import global_variables as gv
@@ -31,15 +32,21 @@ class Images_Classification:
 		)
 		self.classes_names = self.test_dataset.classes
 		self.image_shape = self.test_dataset[0][0].shape
-		self.input_shape = gv.MODEL_HYPERPARAMETERS["color_channels"]
-		self.hidden_units = gv.MODEL_HYPERPARAMETERS["hidden_units"]
+		self.train_config_params = self.get_train_config_params()
+		self.input_shape = self.train_config_params["color_channels"]
+		self.hidden_units = self.train_config_params["hidden_units"]
+		self.batch_size = self.train_config_params["batch_size"]
+		self.features_extract_blocks_amount = self.train_config_params["model_features_extract_blocks"]
 		self.output_shape = len(self.classes_names)
-		self.batch_size = (2, self.image_shape[0], self.image_shape[1], self.image_shape[2])
-		
+		self.batch_shape = (self.batch_size, self.image_shape[0], self.image_shape[1], self.image_shape[2])
+
 		self.compute_device = "cuda" if torch.cuda.is_available() else "cpu"
 		self.model_with_architecture = cnnma.TinyVGG_Architecture_CNN(
-			self.input_shape, self.hidden_units,
-			self.output_shape, self.batch_size
+			input_shape = self.input_shape,
+			hidden_units = self.hidden_units,
+			output_shape = self.output_shape,
+			batch_shape = self.batch_shape,
+			features_extract_blocks_amount = self.features_extract_blocks_amount
 		)
 		self.test_samples = self.get_random_samples()
 		self.test_samples_evaluation = {
@@ -122,7 +129,12 @@ class Images_Classification:
 			plt.axis(False)
 		plt.show()
 
+	def get_train_config_params(self) -> dict:
+		with open(self.trained_model_path / "model_train_config.json", "r") as tcf:
+			train_config_params = json.load(tcf)
+			return train_config_params
+
 if __name__ == "__main__":
-	trained_model_dirname = "training_#1"
+	trained_model_dirname = "training_#11"
 	images_classification = Images_Classification(trained_model_dirname)
 	images_classification.main()
