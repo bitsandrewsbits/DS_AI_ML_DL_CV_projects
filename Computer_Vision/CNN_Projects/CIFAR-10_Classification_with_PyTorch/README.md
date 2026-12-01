@@ -33,3 +33,6 @@
 5. bsz -batch_size
 6. lr - learning_rate
 7. eps - train epochs
+
+#### How to run images classification on test images:
+*python cifar10_images_classification -tmd <experiment_#N>*
