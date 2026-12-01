@@ -285,6 +285,8 @@ class CNN_Model_Preparation:
 		model_train_config = {
 			"model_features_extract_blocks": self.model_features_extraction_blocks,
 			"color_channels": self.color_channels,
+			"image_width": self.image_shape[1],
+			"image_height": self.image_shape[2],
 			"hidden_units": self.hidden_units,
 			"batch_size": self.batch_size,
 			"learning_rate": self.learning_rate,
@@ -317,7 +319,7 @@ class CNN_Model_Preparation:
 
 if __name__ == "__main__":
 	model_preparation = CNN_Model_Preparation(
-		trained_model_dirname = "training_#2",
+		trained_model_dirname = "training_testN",
 		model_features_extract_blocks = 1,
 		color_channels = 3,
 		hidden_units = 25,
