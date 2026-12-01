@@ -6,6 +6,7 @@ from pathlib import Path
 import matplotlib.pyplot as plt
 import random
 import json
+import argparse
 
 import CNN_model_architecture as cnnma
 import global_variables as gv
@@ -135,6 +136,13 @@ class Images_Classification:
 			return train_config_params
 
 if __name__ == "__main__":
-	trained_model_dirname = "training_#11"
+	arg_parser = argparse.ArgumentParser()
+	arg_parser.add_argument(
+		"-tmd", "--trained_model_dirname",
+		help = "Trained model dirname for loading target weights",
+		required = True
+	)
+	input_args = arg_parser.parse_args()
+	trained_model_dirname = input_args.trained_model_dirname
 	images_classification = Images_Classification(trained_model_dirname)
 	images_classification.main()
