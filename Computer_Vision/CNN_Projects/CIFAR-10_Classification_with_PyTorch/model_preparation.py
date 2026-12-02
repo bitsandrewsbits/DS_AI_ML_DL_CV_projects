@@ -288,6 +288,7 @@ class CNN_Model_Preparation:
 			"image_width": self.image_shape[1],
 			"image_height": self.image_shape[2],
 			"hidden_units": self.hidden_units,
+			"classes_amount": self.classes_amount,
 			"batch_size": self.batch_size,
 			"learning_rate": self.learning_rate,
 			"epochs": self.epochs
