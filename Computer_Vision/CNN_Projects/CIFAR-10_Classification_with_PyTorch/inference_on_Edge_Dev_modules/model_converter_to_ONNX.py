@@ -20,7 +20,7 @@ class Model_Converter_For_Edge_Device:
 		self.exported_models_path = Path("models_in_ONNX")
 		self.trained_model_hyperparams = self.get_train_config_params()
 		self.batch_shape = (
-			self.trained_model_hyperparams["batch_size"],
+			1,
 			self.trained_model_hyperparams["color_channels"],
 			self.trained_model_hyperparams["image_width"],
 			self.trained_model_hyperparams["image_height"]
@@ -61,6 +61,6 @@ class Model_Converter_For_Edge_Device:
 		)
 
 if __name__ == "__main__":
-	model_converter = Model_Converter_For_Edge_Device("training_testN")
+	model_converter = Model_Converter_For_Edge_Device("training_#11")
 	model_converter.main()
 	
