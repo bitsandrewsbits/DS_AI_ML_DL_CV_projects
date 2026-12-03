@@ -4,20 +4,23 @@ from torchvision.datasets import CIFAR10
 from torchvision.transforms import v2
 from pathlib import Path
 import matplotlib.pyplot as plt
+import numpy as np
 import random
 import json
 import argparse
 
 import CNN_model_architecture as cnnma
 import global_variables as gv
+import inference_on_Edge_Dev_modules.create_model_ONNX_runtime as cmort
 
 class Images_Classification:
-	def __init__(self, trained_model_dirname: str):
+	def __init__(self, trained_model_dirname: str, add_inference_ONNX_runtime: bool):
 		self.datasets_dir = gv.DATASETS_DIR
 		self.trained_models_dir = gv.TRAINED_MODELS_DIR
 		self.trained_model_dirname = trained_model_dirname
 		self.trained_models_path = Path(self.trained_models_dir)
 		self.trained_model_path = self.trained_models_path / self.trained_model_dirname
+		self.add_inference_ONNX_runtime = add_inference_ONNX_runtime
 
 		self.transforms = v2.Compose([
 			v2.ToImage(),
@@ -59,15 +62,33 @@ class Images_Classification:
 		self.subplots_rows = gv.EVALUATION_SUBPLOTS_ROWS
 		self.subplots_columns = self.subplots_amount // self.subplots_rows
 
+		self.inference_engines = {
+			"torch": object,
+			"onnx": object
+		}
+		self.engines_output_logits = {
+			"torch": [],
+			"onnx": []
+		}
+
 	def main(self):
-		print("Loading model weights...")
+		if self.add_inference_ONNX_runtime:
+			onnx_models_path = Path(gv.EDGE_DEVICES_INFERENCE_MODULES_DIR) / Path(gv.ONNX_MODELS_DIR)
+			onnx_model_path = onnx_models_path / f"model_from_{self.trained_model_dirname}.onnx"
+			self.inference_engines["onnx"] = cmort.get_ONNX_runtime_session(onnx_model_path)
+		
 		self.load_model_weights()
 		self.model_with_architecture.to(self.compute_device)
+		self.inference_engines["torch"] = self.model_with_architecture
+		
 		self.update_samples_eval_data()
 		self.make_sample_evaluation()
 		self.show_test_samples_evaluation()
 
+		self.compare_pred_logits_by_all_inference_engines()
+
 	def load_model_weights(self):
+		print("[INFO] Loading model weights...")
 		trained_model_weights_path = self.trained_model_path / "trained_CNN_model.pth"
 		self.model_with_architecture.load_state_dict(
 			torch.load(f = trained_model_weights_path)
@@ -103,12 +124,24 @@ class Images_Classification:
 	def get_predicted_label(self, image: torch.Tensor):
 		self.model_with_architecture.eval()
 		with torch.inference_mode():
-			image_as_batch = image.unsqueeze(dim = 0)
-			image_as_batch = image_as_batch.to(self.compute_device)
-			pred_logits = self.model_with_architecture(image_as_batch)
+			pred_logits = self.get_inference_logits(image)
 			pred_probs = torch.softmax(pred_logits, dim = 1)
 			pred_label = torch.argmax(pred_probs, dim = 1)
 			return pred_label.item()
+
+	def get_inference_logits(self, image: torch.Tensor):
+		image_as_batch = image.unsqueeze(dim = 0)
+		image_as_batch = image_as_batch.to(self.compute_device)
+		if self.add_inference_ONNX_runtime:
+			pred_logits_array = self.inference_engines["onnx"].run(
+				None, {"set_x": image_as_batch.cpu().numpy()}
+			)[0]
+			pred_logits = torch.from_numpy(pred_logits_array)
+			self.engines_output_logits["onnx"].append(pred_logits)
+		
+		pred_logits = self.inference_engines["torch"](image_as_batch)
+		self.engines_output_logits["torch"].append(pred_logits)
+		return pred_logits
 
 	def show_test_samples_evaluation(self):
 		fig, ax = plt.subplots(self.subplots_rows, self.subplots_columns)
@@ -130,6 +163,17 @@ class Images_Classification:
 			plt.axis(False)
 		plt.show()
 
+	def compare_pred_logits_by_all_inference_engines(self):
+		print("Comparison of ONNX vs Torch logits values after inference:")
+		for (torch_logits, onnx_logits) in zip(self.engines_output_logits["torch"], self.engines_output_logits["onnx"]): 
+			image_pred_logits_comparison = np.testing.assert_allclose(
+				torch_logits.cpu().numpy(),
+				onnx_logits.cpu().numpy(),
+				rtol = 1e-3,
+				atol = 1e-5
+			)
+			print("Image Pred Logits Comparison:", image_pred_logits_comparison)
+
 	def get_train_config_params(self) -> dict:
 		with open(self.trained_model_path / "model_train_config.json", "r") as tcf:
 			train_config_params = json.load(tcf)
@@ -142,7 +186,13 @@ if __name__ == "__main__":
 		help = "Trained model dirname for loading target weights",
 		required = True
 	)
+	arg_parser.add_argument(
+		"-aort", "--add_onnx_runtime",
+		help = "Add ONNX runtime for inference",
+		required = True
+	)
 	input_args = arg_parser.parse_args()
 	trained_model_dirname = input_args.trained_model_dirname
-	images_classification = Images_Classification(trained_model_dirname)
+	add_onnx_runtime = input_args.add_onnx_runtime
+	images_classification = Images_Classification(trained_model_dirname, add_onnx_runtime)
 	images_classification.main()
