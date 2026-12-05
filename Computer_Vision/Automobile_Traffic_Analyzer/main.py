@@ -5,6 +5,7 @@ import torch
 import os
 import argparse
 import json
+
 import global_vars as gv
 
 def main():
@@ -13,12 +14,22 @@ def main():
         "-url", "--video_stream_url",
         help = "URL address of video stream via RTSP."
     )
+    args_parser.add_argument(
+        "-vf", "--video_filename",
+        help = "Video filename from disk"
+    )
     received_args = args_parser.parse_args()
     if received_args.video_stream_url:
         video_stream = cv2.VideoCapture(received_args.video_stream_url)
+    if received_args.video_filename:
+        video_stream = cv2.VideoCapture(received_args.video_filename)
 
     if not video_stream.isOpened():
-        raise Exception("Error! Video stream was not found! Check your RTSP URL or camera device.")
+        raise Exception(
+            f"Error! Video stream was not found!",
+            f"1) If you write URL - Check your RTSP URL or camera device.",
+            f"2) If you write Video filename - check your filename on disk."
+        )
     
     compute_device = "cuda" if torch.cuda.is_available() else "cpu"
     car_detection_model = get_initialized_car_detection_model().to(compute_device)
@@ -188,7 +199,7 @@ def get_car_license_plate_text(model, frame, car_box_xy_coordinates: torch.Tenso
 
     if len(frame_license_plates_xy_coordinates) > 0: 
         x1, y1, x2, y2 = map(int, frame_license_plates_xy_coordinates[0])
-        license_plate_area = frame[y1:y2, x1:x2]
+        license_plate_area = car_area[y1:y2, x1:x2]
         ocr_results = ocr_reader.readtext(license_plate_area)
         if len(ocr_results) > 0:
             license_plate_text = ocr_results[0][1]
